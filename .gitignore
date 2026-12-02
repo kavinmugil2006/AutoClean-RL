@@ -1,0 +1,46 @@
+﻿# Python virtual environments
+.venv/
+venv/
+env/
+
+# Python cache files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Testing and coverage
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Package/build artifacts
+build/
+dist/
+*.egg-info/
+
+# Local caches
+.cache/
+.cache/pip/
+
+# Generated RL models and checkpoints
+models/
+!models/.gitkeep
+
+# Training and evaluation logs
+logs/
+!logs/.gitkeep
+
+# Generated reports
+reports/
+!reports/.gitkeep
+
+# Local environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Editor and operating-system files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

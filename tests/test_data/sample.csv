@@ -1,0 +1,6 @@
+age,income,city,target
+21,20000,Chennai,0
+25,30000,Delhi,0
+30,45000,Mumbai,1
+35,50000,Chennai,1
+40,60000,Delhi,1

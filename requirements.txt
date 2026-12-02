@@ -1,0 +1,19 @@
+﻿numpy
+pandas
+scipy
+scikit-learn
+lightgbm
+imbalanced-learn
+gymnasium
+stable-baselines3[extra]
+streamlit
+matplotlib
+seaborn
+plotly
+tensorboard
+joblib
+pyyaml
+
+# NVIDIA CUDA-enabled PyTorch
+--extra-index-url https://download.pytorch.org/whl/cu130
+torch==2.14.1+cu130
