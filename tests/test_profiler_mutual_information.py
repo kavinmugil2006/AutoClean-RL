@@ -68,7 +68,7 @@ def test_classification_mi_receives_discrete_feature_mask():
         side_effect=fake_mi,
     ):
         result = profiler._calculate_mutual_information(
-            df, "target"
+            df, "target", task_type="classification"
         )
 
     assert list(result) == ["city", "binary", "age"]
@@ -94,7 +94,7 @@ def test_regression_mi_receives_discrete_feature_mask():
         side_effect=fake_mi,
     ):
         result = profiler._calculate_mutual_information(
-            df, "target"
+            df, "target", task_type="regression"
         )
 
     assert list(result) == ["city", "binary", "age"]

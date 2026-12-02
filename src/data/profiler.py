@@ -101,9 +101,20 @@ def _encode_features(
 def _calculate_mutual_information(
     df: pd.DataFrame,
     target: str | None,
+    task_type: str = "classification",
 ) -> dict:
+    if task_type not in {"classification", "regression"}:
+        raise ValueError(
+            "task_type must be 'classification' or 'regression'."
+        )
+
     if target is None or target not in df.columns or len(df) < 5:
         return {}
+
+    if task_type == "regression" and not pd.api.types.is_numeric_dtype(
+        df[target]
+    ):
+        raise ValueError("Regression targets must be numeric.")
 
     features = df.drop(columns=[target])
 
@@ -122,7 +133,7 @@ def _calculate_mutual_information(
         if len(y) < 5 or y.nunique() < 2:
             return {}
 
-        if pd.api.types.is_numeric_dtype(y) and y.nunique() > 10:
+        if task_type == "regression":
             y_encoded = pd.to_numeric(y).to_numpy(dtype=float)
             scores = mutual_info_regression(
                 X,
@@ -151,6 +162,7 @@ def _calculate_mutual_information(
 def profile_dataset(
     df: pd.DataFrame,
     target: str | None = None,
+    task_type: str = "classification",
 ) -> dict:
     """
     Profile a tabular dataset without modifying the original DataFrame.
@@ -164,6 +176,11 @@ def profile_dataset(
     """
     if not isinstance(df, pd.DataFrame):
         raise TypeError("Input must be a pandas DataFrame.")
+
+    if task_type not in {"classification", "regression"}:
+        raise ValueError(
+            "task_type must be 'classification' or 'regression'."
+        )
 
     if df.empty:
         raise ValueError("Dataset must contain at least one row and column.")
@@ -218,7 +235,7 @@ def profile_dataset(
     else:
         mean_correlation = 0.0
 
-    if target is not None:
+    if target is not None and task_type == "classification":
         target_values = df[target].dropna()
         counts = target_values.value_counts(normalize=True)
 
@@ -229,7 +246,9 @@ def profile_dataset(
     else:
         imbalance_ratio = 1.0
 
-    mutual_information = _calculate_mutual_information(df, target)
+    mutual_information = _calculate_mutual_information(
+        df, target, task_type=task_type
+    )
 
     column_report = {}
 

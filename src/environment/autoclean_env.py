@@ -173,6 +173,7 @@ class AutoCleanEnv(gym.Env):
         profile = profile_dataset(
             profile_frame,
             target=target_name,
+            task_type="classification",
         )
 
         return np.asarray(profile["state"], dtype=np.float32)
