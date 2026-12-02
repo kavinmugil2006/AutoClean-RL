@@ -135,6 +135,10 @@ def profile_dataset(
     if target is not None and target not in df.columns:
         raise ValueError(f"Target column '{target}' was not found.")
 
+    # Treat infinite numeric values as missing during profiling.
+    # Work on a copy so the caller's original DataFrame is unchanged.
+    df = df.replace([np.inf, -np.inf], np.nan)
+
     rows, total_columns = df.shape
     feature_df = df.drop(columns=[target]) if target else df
 
