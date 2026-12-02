@@ -47,25 +47,55 @@ def _calculate_outlier_ratio(series: pd.Series) -> float:
     return float(((values < lower) | (values > upper)).mean())
 
 
-def _encode_features(df: pd.DataFrame) -> pd.DataFrame:
-    """Create a temporary numeric representation for MI calculations."""
+def _encode_features(
+    df: pd.DataFrame,
+) -> tuple[pd.DataFrame, np.ndarray]:
+    """Encode features and identify discrete columns for MI estimation."""
     encoded = pd.DataFrame(index=df.index)
+    discrete_mask = []
 
     for column in df.columns:
         series = df[column]
 
-        if pd.api.types.is_numeric_dtype(series):
+        is_boolean = pd.api.types.is_bool_dtype(series.dtype)
+        is_categorical = (
+            isinstance(series.dtype, pd.CategoricalDtype)
+            or pd.api.types.is_object_dtype(series.dtype)
+            or isinstance(series.dtype, pd.StringDtype)
+        )
+
+        if is_boolean or is_categorical:
+            codes, _ = pd.factorize(series, use_na_sentinel=False)
+            encoded[column] = codes
+            discrete_mask.append(True)
+
+        elif pd.api.types.is_numeric_dtype(series.dtype):
             values = pd.to_numeric(series, errors="coerce")
+            values = values.replace([np.inf, -np.inf], np.nan)
+
+            unique_values = values.dropna().unique()
+            is_binary = (
+                len(unique_values) <= 2
+                and set(unique_values).issubset({0, 1})
+            )
+
             median = values.median()
             encoded[column] = values.fillna(
                 median if pd.notna(median) else 0
             )
-        else:
-            values = series.astype("string").fillna("__MISSING__")
-            codes, _ = pd.factorize(values)
-            encoded[column] = codes
+            discrete_mask.append(is_binary)
 
-    return encoded.replace([np.inf, -np.inf], np.nan).fillna(0)
+        else:
+            values = series.astype("string")
+            codes, _ = pd.factorize(values, use_na_sentinel=False)
+            encoded[column] = codes
+            discrete_mask.append(True)
+
+    encoded = encoded.replace(
+        [np.inf, -np.inf], np.nan
+    ).fillna(0)
+
+    return encoded, np.asarray(discrete_mask, dtype=bool)
 
 
 def _calculate_mutual_information(
@@ -81,7 +111,7 @@ def _calculate_mutual_information(
         return {}
 
     try:
-        X = _encode_features(features)
+        X, discrete_mask = _encode_features(features)
         y = df[target]
 
         if y.isna().any():
@@ -95,12 +125,18 @@ def _calculate_mutual_information(
         if pd.api.types.is_numeric_dtype(y) and y.nunique() > 10:
             y_encoded = pd.to_numeric(y).to_numpy(dtype=float)
             scores = mutual_info_regression(
-                X, y_encoded, random_state=42
+                X,
+                y_encoded,
+                discrete_features=discrete_mask,
+                random_state=42,
             )
         else:
             y_encoded = LabelEncoder().fit_transform(y.astype(str))
             scores = mutual_info_classif(
-                X, y_encoded, random_state=42
+                X,
+                y_encoded,
+                discrete_features=discrete_mask,
+                random_state=42,
             )
 
         return {
