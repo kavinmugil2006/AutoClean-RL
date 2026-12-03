@@ -1,4 +1,4 @@
-﻿import numpy as np
+import numpy as np
 import pandas as pd
 
 from stable_baselines3.common.env_checker import check_env
@@ -61,190 +61,193 @@ def make_env(numeric_only=False):
     return AutoCleanEnv(*data, max_steps=10)
 
 
-# 1. Create environment and verify Gymnasium spaces.
-env = make_env()
+def test_environment_end_to_end():
 
-observation, info = env.reset(seed=42)
 
-assert observation.shape == (34,)
-assert env.observation_space.contains(observation)
-assert env.action_space.n == 10
-assert "baseline_f1" in info
+    # 1. Create environment and verify Gymnasium spaces.
+    env = make_env()
 
-print("Environment initialization: PASSED")
+    observation, info = env.reset(seed=42)
 
+    assert observation.shape == (34,)
+    assert env.observation_space.contains(observation)
+    assert env.action_space.n == 10
+    assert "baseline_f1" in info
 
-# 2. Median imputation.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(1)
+    print("Environment initialization: PASSED")
 
-assert not info["invalid_action"]
-assert env._X_train.isna().sum().sum() == 0
-assert np.isfinite(reward)
 
-print("Median imputation action: PASSED")
+    # 2. Median imputation.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(1)
 
+    assert not info["invalid_action"]
+    assert env._X_train.isna().sum().sum() == 0
+    assert np.isfinite(reward)
 
-# 3. KNN imputation.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(2)
+    print("Median imputation action: PASSED")
 
-assert not info["invalid_action"]
-assert env._X_train.isna().sum().sum() == 0
 
-print("KNN imputation action: PASSED")
+    # 3. KNN imputation.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(2)
 
+    assert not info["invalid_action"]
+    assert env._X_train.isna().sum().sum() == 0
 
-# 4. IQR clipping.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(3)
+    print("KNN imputation action: PASSED")
 
-assert not info["invalid_action"]
-assert env._X_train.loc[79, "age"] < 1000
 
-print("IQR clipping action: PASSED")
+    # 4. IQR clipping.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(3)
 
+    assert not info["invalid_action"]
+    assert env._X_train.loc[79, "age"] < 1000
 
-# 5. Power transformation after imputation.
-env.reset(seed=42)
-env.step(1)
-obs, reward, terminated, truncated, info = env.step(4)
+    print("IQR clipping action: PASSED")
 
-assert not info["invalid_action"]
 
-print("Power transformation action: PASSED")
+    # 5. Power transformation after imputation.
+    env.reset(seed=42)
+    env.step(1)
+    obs, reward, terminated, truncated, info = env.step(4)
 
+    assert not info["invalid_action"]
 
-# 6. Polynomial features after imputation.
-env.reset(seed=42)
-env.step(1)
-obs, reward, terminated, truncated, info = env.step(5)
+    print("Power transformation action: PASSED")
 
-assert not info["invalid_action"]
-assert env._X_train.shape[1] > 4
 
-print("Polynomial feature action: PASSED")
+    # 6. Polynomial features after imputation.
+    env.reset(seed=42)
+    env.step(1)
+    obs, reward, terminated, truncated, info = env.step(5)
 
+    assert not info["invalid_action"]
+    assert env._X_train.shape[1] > 4
 
-# 7. SMOTE with numerical-only data.
-numeric_env = make_env(numeric_only=True)
-numeric_env.reset(seed=42)
+    print("Polynomial feature action: PASSED")
 
-# SMOTE requires complete numerical features.
-obs, reward, terminated, truncated, info = numeric_env.step(1)
-assert not info["invalid_action"]
 
-obs, reward, terminated, truncated, info = numeric_env.step(6)
+    # 7. SMOTE with numerical-only data.
+    numeric_env = make_env(numeric_only=True)
+    numeric_env.reset(seed=42)
 
-assert not info["invalid_action"]
-assert len(numeric_env._X_train) > 80
-assert len(numeric_env._X_train) == len(numeric_env._y_train)
+    # SMOTE requires complete numerical features.
+    obs, reward, terminated, truncated, info = numeric_env.step(1)
+    assert not info["invalid_action"]
 
-print("Training-only SMOTE action: PASSED")
+    obs, reward, terminated, truncated, info = numeric_env.step(6)
 
+    assert not info["invalid_action"]
+    assert len(numeric_env._X_train) > 80
+    assert len(numeric_env._X_train) == len(numeric_env._y_train)
 
-# 8. Missing indicators.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(7)
+    print("Training-only SMOTE action: PASSED")
 
-assert not info["invalid_action"]
-assert any("__missing" in col for col in env._X_train.columns)
 
-print("Missing indicator action: PASSED")
+    # 8. Missing indicators.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(7)
 
+    assert not info["invalid_action"]
+    assert any("__missing" in col for col in env._X_train.columns)
 
-# 9. Drop high-missing columns.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(8)
+    print("Missing indicator action: PASSED")
 
-assert not info["invalid_action"]
-assert "mostly_missing" not in env._X_train.columns
 
-print("High-missing column removal: PASSED")
+    # 9. Drop high-missing columns.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(8)
 
+    assert not info["invalid_action"]
+    assert "mostly_missing" not in env._X_train.columns
 
-# 10. Correlation reduction.
-env.reset(seed=42)
+    print("High-missing column removal: PASSED")
 
-print("\n--- BEFORE CORRELATION ACTION ---")
-print("Original correlation:")
-print(env.original_X_train[["age", "age_copy"]].corr())
-print("Working correlation:")
-print(env._X_train[["age", "age_copy"]].corr())
-print("Working data sample:")
-print(env._X_train[["age", "age_copy"]].head(12))
 
-obs, reward, terminated, truncated, info = env.step(9)
+    # 10. Correlation reduction.
+    env.reset(seed=42)
 
-print("\n--- CORRELATION REDUCTION DIAGNOSTICS ---")
-print("Invalid action:", info["invalid_action"])
-print("Reason:", info["invalid_reason"])
-print("Training columns:", env._X_train.columns.tolist())
-print("Numeric correlation matrix:")
-print(env.original_X_train.select_dtypes(include="number").corr())
-print("Remaining columns:", env._X_train.columns.tolist())
-print("----------------------------------------\n")
+    print("\n--- BEFORE CORRELATION ACTION ---")
+    print("Original correlation:")
+    print(env.original_X_train[["age", "age_copy"]].corr())
+    print("Working correlation:")
+    print(env._X_train[["age", "age_copy"]].corr())
+    print("Working data sample:")
+    print(env._X_train[["age", "age_copy"]].head(12))
 
-assert not info["invalid_action"]
-assert "age_copy" not in env._X_train.columns
-assert env._X_train.shape[1] == 4
+    obs, reward, terminated, truncated, info = env.step(9)
 
-print("Correlation reduction action: PASSED")
+    print("\n--- CORRELATION REDUCTION DIAGNOSTICS ---")
+    print("Invalid action:", info["invalid_action"])
+    print("Reason:", info["invalid_reason"])
+    print("Training columns:", env._X_train.columns.tolist())
+    print("Numeric correlation matrix:")
+    print(env.original_X_train.select_dtypes(include="number").corr())
+    print("Remaining columns:", env._X_train.columns.tolist())
+    print("----------------------------------------\n")
 
+    assert not info["invalid_action"]
+    assert "age_copy" not in env._X_train.columns
+    assert env._X_train.shape[1] == 4
 
-# 11. STOP action.
-env.reset(seed=42)
-obs, reward, terminated, truncated, info = env.step(0)
+    print("Correlation reduction action: PASSED")
 
-assert terminated
-assert not truncated
-assert reward == 0.0, f"STOP should have zero reward, got {reward}"
 
-print("STOP action: PASSED")
+    # 11. STOP action.
+    env.reset(seed=42)
+    obs, reward, terminated, truncated, info = env.step(0)
 
+    assert terminated
+    assert not truncated
+    assert reward == 0.0, f"STOP should have zero reward, got {reward}"
 
-# 12. Repeated action penalty.
-env.reset(seed=42)
-env.step(1)
+    print("STOP action: PASSED")
 
-obs, reward, terminated, truncated, info = env.step(1)
 
-assert info["repeated_action"]
-assert not info["invalid_action"]
+    # 12. Repeated action penalty.
+    env.reset(seed=42)
+    env.step(1)
 
-print("Repeated action handling: PASSED")
+    obs, reward, terminated, truncated, info = env.step(1)
 
+    assert info["repeated_action"]
+    assert not info["invalid_action"]
 
-# 13. Validation data must never be modified.
-env.reset(seed=42)
+    print("Repeated action handling: PASSED")
 
-original_validation = env.original_X_val.copy(deep=True)
 
-for action in [1, 7, 8, 9]:
-    env.step(action)
+    # 13. Validation data must never be modified.
+    env.reset(seed=42)
 
-pd.testing.assert_frame_equal(
-    env.original_X_val,
-    original_validation,
-)
+    original_validation = env.original_X_val.copy(deep=True)
 
-print("Original validation data protection: PASSED")
+    for action in [1, 7, 8, 9]:
+        env.step(action)
 
+    pd.testing.assert_frame_equal(
+        env.original_X_val,
+        original_validation,
+    )
 
-# 14. Original training data must never be modified.
-original_training = env.original_X_train.copy(deep=True)
+    print("Original validation data protection: PASSED")
 
-pd.testing.assert_frame_equal(
-    env.original_X_train,
-    original_training,
-)
 
-print("Original training data protection: PASSED")
+    # 14. Original training data must never be modified.
+    original_training = env.original_X_train.copy(deep=True)
 
+    pd.testing.assert_frame_equal(
+        env.original_X_train,
+        original_training,
+    )
 
-# 15. Gymnasium / Stable-Baselines3 environment checker.
-check_env(make_env(), skip_render_check=True)
+    print("Original training data protection: PASSED")
 
-print("Gymnasium environment checker: PASSED")
 
-print("\n========== ALL ENVIRONMENT TESTS PASSED ==========")
+    # 15. Gymnasium / Stable-Baselines3 environment checker.
+    check_env(make_env(), skip_render_check=True)
+
+    print("Gymnasium environment checker: PASSED")
+
+    print("\n========== ALL ENVIRONMENT TESTS PASSED ==========")

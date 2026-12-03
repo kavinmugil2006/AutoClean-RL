@@ -1,59 +1,62 @@
-﻿import pandas as pd
+import pandas as pd
 
 from src.data.corruption import introduce_corruption
 
-df = pd.DataFrame({
-    "age": list(range(20, 120)),
-    "income": [30000 + i * 1000 for i in range(100)],
-    "city": ["Chennai", "Delhi", "Mumbai", "Bangalore"] * 25,
-    "target": [0] * 80 + [1] * 20,
-})
 
-original = df.copy(deep=True)
+def test_corruption_legacy_checks():
 
-corrupted, report = introduce_corruption(
-    df,
-    missing_rate=0.05,
-    outlier_rate=0.02,
-    duplicate_rate=0.01,
-    protected_columns=["target"],
-    random_state=42,
-)
+    df = pd.DataFrame({
+        "age": list(range(20, 120)),
+        "income": [30000 + i * 1000 for i in range(100)],
+        "city": ["Chennai", "Delhi", "Mumbai", "Bangalore"] * 25,
+        "target": [0] * 80 + [1] * 20,
+    })
 
-# Basic shape and corruption checks
-assert len(corrupted) == 101
-assert report["missing_values_added"] > 0
-assert report["outliers_added"] > 0
-assert report["duplicate_rows_added"] == 1
+    original = df.copy(deep=True)
 
-# Target must remain unchanged for original rows
-pd.testing.assert_series_equal(
-    corrupted.loc[:99, "target"].reset_index(drop=True),
-    original["target"].reset_index(drop=True),
-)
+    corrupted, report = introduce_corruption(
+        df,
+        missing_rate=0.05,
+        outlier_rate=0.02,
+        duplicate_rate=0.01,
+        protected_columns=["target"],
+        random_state=42,
+    )
 
-# Original DataFrame must remain untouched
-pd.testing.assert_frame_equal(df, original)
+    # Basic shape and corruption checks
+    assert len(corrupted) == 101
+    assert report["missing_values_added"] > 0
+    assert report["outliers_added"] > 0
+    assert report["duplicate_rows_added"] == 1
 
-# Reproducibility
-corrupted_again, report_again = introduce_corruption(
-    df,
-    missing_rate=0.05,
-    outlier_rate=0.02,
-    duplicate_rate=0.01,
-    protected_columns=["target"],
-    random_state=42,
-)
+    # Target must remain unchanged for original rows
+    pd.testing.assert_series_equal(
+        corrupted.loc[:99, "target"].reset_index(drop=True),
+        original["target"].reset_index(drop=True),
+    )
 
-pd.testing.assert_frame_equal(corrupted, corrupted_again)
-assert report == report_again
+    # Original DataFrame must remain untouched
+    pd.testing.assert_frame_equal(df, original)
 
-print("========== CORRUPTION TEST PASSED ==========")
-print("Original rows:", len(df))
-print("Corrupted rows:", len(corrupted))
-print("Missing values added:", report["missing_values_added"])
-print("Outliers added:", report["outliers_added"])
-print("Duplicate rows added:", report["duplicate_rows_added"])
-print("Target protection: PASSED")
-print("Original data unchanged: PASSED")
-print("Reproducibility: PASSED")
+    # Reproducibility
+    corrupted_again, report_again = introduce_corruption(
+        df,
+        missing_rate=0.05,
+        outlier_rate=0.02,
+        duplicate_rate=0.01,
+        protected_columns=["target"],
+        random_state=42,
+    )
+
+    pd.testing.assert_frame_equal(corrupted, corrupted_again)
+    assert report == report_again
+
+    print("========== CORRUPTION TEST PASSED ==========")
+    print("Original rows:", len(df))
+    print("Corrupted rows:", len(corrupted))
+    print("Missing values added:", report["missing_values_added"])
+    print("Outliers added:", report["outliers_added"])
+    print("Duplicate rows added:", report["duplicate_rows_added"])
+    print("Target protection: PASSED")
+    print("Original data unchanged: PASSED")
+    print("Reproducibility: PASSED")
