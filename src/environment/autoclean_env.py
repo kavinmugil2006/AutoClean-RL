@@ -574,6 +574,7 @@ class AutoCleanEnv(gym.Env):
         invalid_reason = None
         compute_cost = 0.0
         terminated = False
+        action_succeeded = False
 
         if action == CleaningAction.STOP:
             self._action_history.append(action)
@@ -611,15 +612,16 @@ class AutoCleanEnv(gym.Env):
 
                 self._action_history.append(action)
                 compute_cost = self.ACTION_COSTS[action]
+                action_succeeded = True
 
             except Exception as error:
                 invalid_action = True
                 invalid_reason = str(error)
 
         redundancy = (
-            0.0
-            if action == CleaningAction.STOP
-            else float(np.clip(self._profile_state[5], 0.0, 1.0))
+            float(np.clip(self._profile_state[5], 0.0, 1.0))
+            if action_succeeded
+            else 0.0
         )
 
         reward = calculate_reward(
