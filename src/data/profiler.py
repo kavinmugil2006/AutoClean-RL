@@ -204,6 +204,7 @@ def _calculate_mutual_information(
     df: pd.DataFrame,
     target: str | None,
     task_type: str = "classification",
+    random_state: int = 42,
 ) -> dict:
     if task_type not in {"classification", "regression"}:
         raise ValueError(
@@ -241,7 +242,7 @@ def _calculate_mutual_information(
                 X,
                 y_encoded,
                 discrete_features=discrete_mask,
-                random_state=42,
+                random_state=random_state,
             )
         else:
             y_encoded = LabelEncoder().fit_transform(y.astype(str))
@@ -249,7 +250,7 @@ def _calculate_mutual_information(
                 X,
                 y_encoded,
                 discrete_features=discrete_mask,
-                random_state=42,
+                random_state=random_state,
             )
 
         return {
@@ -265,6 +266,7 @@ def profile_dataset(
     df: pd.DataFrame,
     target: str | None = None,
     task_type: str = "classification",
+    random_state: int = 42,
 ) -> dict:
     """
     Profile a tabular dataset without modifying the original DataFrame.
@@ -349,7 +351,7 @@ def profile_dataset(
         imbalance_ratio = 1.0
 
     mutual_information = _calculate_mutual_information(
-        df, target, task_type=task_type
+        df, target, task_type=task_type, random_state=random_state
     )
     adjusted_mutual_information = _calculate_adjusted_mutual_information(
         df, target, task_type=task_type

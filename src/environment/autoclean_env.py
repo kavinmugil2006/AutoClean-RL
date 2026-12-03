@@ -174,6 +174,7 @@ class AutoCleanEnv(gym.Env):
             profile_frame,
             target=target_name,
             task_type="classification",
+            random_state=self.random_state,
         )
 
         return np.asarray(profile["state"], dtype=np.float32)

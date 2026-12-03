@@ -99,6 +99,48 @@ def test_regression_mi_receives_discrete_feature_mask():
 
     assert list(result) == ["city", "binary", "age"]
 
+def test_classification_mi_receives_custom_random_state():
+    df = pd.DataFrame({
+        "city": ["A", "B", "C"] * 4,
+        "binary": [0, 1] * 6,
+        "age": list(range(12)),
+        "target": [0, 1] * 6,
+    })
+
+    def fake_mi(X, y, *, discrete_features, random_state):
+        assert random_state == 123
+        return np.zeros(X.shape[1])
+
+    with patch(
+        "src.data.profiler.mutual_info_classif",
+        side_effect=fake_mi,
+    ):
+        profiler._calculate_mutual_information(
+            df, "target", task_type="classification",
+            random_state=123,
+        )
+
+
+def test_regression_mi_receives_custom_random_state():
+    df = pd.DataFrame({
+        "city": ["A", "B", "C"] * 4,
+        "binary": [0, 1] * 6,
+        "age": list(range(12)),
+        "target": np.arange(12, dtype=float),
+    })
+
+    def fake_mi(X, y, *, discrete_features, random_state):
+        assert random_state == 123
+        return np.zeros(X.shape[1])
+
+    with patch(
+        "src.data.profiler.mutual_info_regression",
+        side_effect=fake_mi,
+    ):
+        profiler._calculate_mutual_information(
+            df, "target", task_type="regression",
+            random_state=123,
+        )
 
 if __name__ == "__main__":
     tests = [
@@ -106,6 +148,8 @@ if __name__ == "__main__":
         test_missing_category_does_not_collide_with_real_value,
         test_classification_mi_receives_discrete_feature_mask,
         test_regression_mi_receives_discrete_feature_mask,
+        test_classification_mi_receives_custom_random_state,
+        test_regression_mi_receives_custom_random_state,
     ]
 
     for test in tests:

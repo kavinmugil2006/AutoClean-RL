@@ -105,7 +105,7 @@ def test_profile_preserves_raw_mi_and_uses_mean_signed_ami(monkeypatch):
     monkeypatch.setattr(
         profiler,
         "_calculate_mutual_information",
-        lambda df, target, task_type="classification": raw_scores.copy(),
+        lambda df, target, task_type="classification", random_state=42: raw_scores.copy(),
     )
     monkeypatch.setattr(
         profiler,
@@ -134,7 +134,7 @@ def test_profile_forwards_regression_task_type_to_both_mi_calculators(
 
     received_tasks = []
 
-    def fake_raw_mi(df, target, task_type="classification"):
+    def fake_raw_mi(df, target, task_type="classification", random_state=42):
         received_tasks.append(("raw", task_type))
         return {"feature": 0.4}
 
@@ -176,7 +176,7 @@ def test_negative_mean_ami_maps_to_zero_state_value(monkeypatch):
     monkeypatch.setattr(
         profiler,
         "_calculate_mutual_information",
-        lambda df, target, task_type="classification": {},
+        lambda df, target, task_type="classification", random_state=42: {},
     )
     monkeypatch.setattr(
         profiler,
