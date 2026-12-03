@@ -616,8 +616,10 @@ class AutoCleanEnv(gym.Env):
                 invalid_action = True
                 invalid_reason = str(error)
 
-        redundancy = float(
-            np.clip(self._profile_state[5], 0.0, 1.0)
+        redundancy = (
+            0.0
+            if action == CleaningAction.STOP
+            else float(np.clip(self._profile_state[5], 0.0, 1.0))
         )
 
         reward = calculate_reward(

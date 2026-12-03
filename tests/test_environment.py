@@ -198,6 +198,7 @@ obs, reward, terminated, truncated, info = env.step(0)
 
 assert terminated
 assert not truncated
+assert reward == 0.0, f"STOP should have zero reward, got {reward}"
 
 print("STOP action: PASSED")
 
